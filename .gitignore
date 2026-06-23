@@ -1,0 +1,7 @@
+# Data files are downloaded via download_data.sh, not committed.
+clinical.tsv
+cna.tsv
+cna.tsv.gz
+
+# SQLite database is built locally from the data.
+crc.db
