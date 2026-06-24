@@ -2,6 +2,8 @@
 clinical.tsv
 cna.tsv
 cna.tsv.gz
+segments.tsv
+segments.tsv.gz
 
 # SQLite database is built locally from the data.
 crc.db

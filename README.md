@@ -14,6 +14,9 @@ mismatch repair, are hypermutated, and respond to immunotherapy.
 - **Clinical** (`clinical.tsv`): one row per tumor sample (stage, age, sex, MSI status, ...)
 - **Copy number** (`cna.tsv`): gene-level copy-number values derived from the
   **Affymetrix SNP 6.0 genotyping microarray** (GISTIC2 processed)
+- **Segmented copy number** (`segments.tsv`): one row per chromosome segment per
+  sample (start, end, copy-number value), from the same SNP 6.0 microarray. Used
+  for the genomic-instability analysis.
 
 Data files are not committed to the repo (they are large / re-downloadable).
 Fetch them with:
@@ -28,11 +31,12 @@ bash download_data.sh
 # 1. Download the data
 bash download_data.sh
 
-# 2. Build the SQLite database and import the clinical table
+# 2. Build the SQLite database and import the tables
 sqlite3 crc.db
 #   then at the sqlite> prompt:
 #   .mode tabs
 #   .import clinical.tsv clinical
+#   .import segments.tsv segments
 #   .headers on
 #   .mode column
 
@@ -51,15 +55,22 @@ sqlite3 crc.db
 - **Data limitation:** MSI and BRAF were measured on *disjoint* sample sets
   (0 overlap), so they cannot be cross-tabulated — a reminder to check data
   completeness before any joint analysis.
+- **MSI-H tumors are genomically stable; MSS are not.** Fraction of genome
+  altered: **MSI-H = 0.044, MSI-L = 0.168, MSS = 0.210** (~5x more of the genome
+  altered in MSS). This reflects the two distinct routes to colorectal cancer:
+  MSI-H mutates at the nucleotide level (intact chromosomes), MSS is
+  chromosomally unstable (large gains/losses).
 
 ## SQL concepts used
 
-`SELECT`, `FROM`, `WHERE`, `count()`, `AVG()`, `ROUND()`, `AS`, `GROUP BY`
-(single and multiple columns), filtering missing values, and basic
-data-quality checks.
+`SELECT`, `FROM`, `WHERE`, `count()`, `SUM()`, `AVG()`, `ROUND()`, `ABS()`, `AS`,
+`GROUP BY` (single and multiple columns), `CASE WHEN` (conditional aggregation),
+a CTE (`WITH ... AS`), and a multi-table **`JOIN`** (`segments.sample =
+clinical.sampleID`).
 
 ## Next steps
 
-Join the clinical table to the copy-number table (by sample ID) to test
-whether MSI-H tumors are more genomically stable (fewer copy-number
-alterations) than MSS tumors.
+- Focal driver analysis: compare specific colorectal-cancer copy-number drivers
+  (MYC amplification, SMAD4/18q loss, TP53/17p loss) between MSI-H and MSS.
+- Visualization: boxplot of the instability score by MSI status; copy-number
+  heatmap ordered by subtype.

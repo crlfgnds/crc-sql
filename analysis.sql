@@ -78,3 +78,40 @@ GROUP BY gender, MSI_updated_Oct62011;
 -- Result: MSI-H = 25 female vs 10 male (totals ~equal: 130 vs 133).
 -- ~19% of female vs ~7.5% of male tumors are MSI-H (~2.5x enrichment),
 -- consistent with sporadic MSI-H CRC skewing older and female.
+
+
+-- ============================================================
+-- MODULE 2: copy-number instability vs MSI (multi-table JOIN)
+-- ============================================================
+-- Uses the segmented copy-number data (segments.tsv), derived from the
+-- Affymetrix SNP 6.0 microarray. Each row is one chromosome segment with
+-- a start, end, and copy-number value (0 = normal, + = gain, - = loss).
+-- Import once at the sqlite> prompt:
+--   .mode tabs
+--   .import segments.tsv segments
+
+
+-- ----- 8. Genomic instability (Fraction of Genome Altered) by MSI -----
+-- For each tumor, FGA = (length of altered segments) / (total length).
+-- A segment is "altered" if |value| > 0.3 (a real gain or loss).
+-- The CTE computes one FGA score per tumor; the outer query joins that
+-- score to each tumor's MSI status (segments.sample = clinical.sampleID)
+-- and averages it per MSI group.
+WITH fga AS (
+  SELECT sample,
+         SUM(CASE WHEN ABS("value") > 0.3 THEN "end" - start ELSE 0 END) * 1.0
+           / SUM("end" - start) AS score
+  FROM segments
+  GROUP BY sample
+)
+SELECT c.MSI_updated_Oct62011 AS msi,
+       ROUND(AVG(f.score), 3) AS avg_instability,
+       COUNT(*) AS n
+FROM fga f
+JOIN clinical c ON f.sample = c.sampleID
+WHERE c.MSI_updated_Oct62011 != ''
+GROUP BY c.MSI_updated_Oct62011;
+-- Result: MSI-H = 0.044, MSI-L = 0.168, MSS = 0.210 (n = 26 / 29 / 159).
+-- MSI-H tumors have ~5x less of their genome altered than MSS:
+-- MSI-H is genomically stable (it mutates at the nucleotide level),
+-- MSS is chromosomally unstable. The two distinct routes to colorectal cancer.

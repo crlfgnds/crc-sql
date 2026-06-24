@@ -16,4 +16,9 @@ curl -L -o clinical.tsv "${XENA}/COADREAD_clinicalMatrix"
 curl -L -o cna.tsv.gz "${XENA}/Gistic2_CopyNumber_Gistic2_all_data_by_genes.gz"
 gunzip -f cna.tsv.gz
 
-echo "Done. Files: clinical.tsv, cna.tsv"
+# 3. Segmented copy number (one row per chromosome segment per sample).
+#    Used for the genomic-instability (FGA) analysis in Module 2.
+curl -L -o segments.tsv.gz "${XENA}/SNP6_nocnv_genomicSegment.gz"
+gunzip -f segments.tsv.gz
+
+echo "Done. Files: clinical.tsv, cna.tsv, segments.tsv"
